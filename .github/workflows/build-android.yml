@@ -31,7 +31,13 @@ jobs:
 
       - name: Add Android platform
         run: npx cap add android
-
+    
+      - name: Generate Android App Icon
+        run: |
+          mkdir -p assets
+          cp icon.png assets/icon.png
+          npx @capacitor/assets generate --android
+          
       - name: Sync Capacitor
         run: npx cap sync android
 
