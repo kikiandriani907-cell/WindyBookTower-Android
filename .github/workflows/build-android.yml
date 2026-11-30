@@ -33,6 +33,10 @@ jobs:
     
       - name: Generate Android App Icon
         run: |
+      - name: Fix White Adaptive Icon
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26-v26
           mkdir -p assets
           cp icon.png assets/icon.png
           npx @capacitor/assets generate --android
