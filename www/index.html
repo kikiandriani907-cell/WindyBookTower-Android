@@ -1823,6 +1823,70 @@
     Camera.reset();
   }
 
+  // Native AdMob Rewarded Ads
+  let admobInitialized = false;
+  let rewardAdBusy = false;
+
+  window.onRewardedAdFailed = function () {
+    document.getElementById('adStatus').textContent =
+      'Iklan gagal dimuat. Silakan coba lagi.';
+    document.getElementById('btnContinueAd').disabled = false;
+    rewardAdBusy = false;
+  };
+
+  async function showContinueRewardedAd() {
+    if (gameState !== STATE.GAMEOVER || continueUsed || rewardAdBusy) return;
+
+    const btn = document.getElementById('btnContinueAd');
+    const status = document.getElementById('adStatus');
+
+    rewardAdBusy = true;
+    btn.disabled = true;
+    status.textContent = 'Memuat iklan...';
+
+    try {
+      const cap = window.Capacitor;
+
+      if (!cap || !cap.isNativePlatform()) {
+        throw new Error('Iklan hanya tersedia di aplikasi Android.');
+      }
+
+      const AdMob = cap.Plugins && cap.Plugins.AdMob;
+
+      if (!AdMob) {
+        throw new Error('Plugin AdMob belum terhubung.');
+      }
+
+      if (!admobInitialized) {
+        await AdMob.initialize();
+        admobInitialized = true;
+      }
+
+      // Google Rewarded Test Ad
+      await AdMob.prepareRewardVideoAd({
+        adId: 'ca-app-pub-3940256099942544/5224354917',
+        isTesting: true
+      });
+
+      status.textContent = 'Iklan siap. Silakan tonton sampai selesai.';
+
+      const reward = await AdMob.showRewardVideoAd();
+
+      // Hadiah diberikan hanya jika SDK mengonfirmasi reward.
+      if (reward && typeof reward.amount === 'number') {
+        continueAfterReward();
+      } else {
+        throw new Error('Reward belum diterima.');
+      }
+
+    } catch (error) {
+      console.error('Rewarded Ad Error:', error);
+      window.onRewardedAdFailed();
+    } finally {
+      rewardAdBusy = false;
+    }
+  }
+
   function startNewGame() {
     Sound.init();
     Sound.resume();
