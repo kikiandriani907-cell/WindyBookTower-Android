@@ -1,4 +1,5 @@
-name : Build Windy Book Tower APK
+
+name: Build Windy Book Tower APK
 
 on:
   workflow_dispatch:
@@ -23,26 +24,59 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
 
       - name: Install dependencies
         run: npm install
 
       - name: Add Android platform
         run: npx cap add android
-    
+
       - name: Generate Android App Icon
         run: |
-      - name: Fix White Adaptive Icon
-        run: |
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26-v26
           mkdir -p assets
           cp icon.png assets/icon.png
           npx @capacitor/assets generate --android
-          
+
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Configure AdMob App ID
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+
+          app_id = "ca-app-pub-5965448464074255~9533624402"
+          meta_name = 'com.google.android.gms.ads.APPLICATION_ID'
+
+          pattern = r'<meta-data\b(?=[^>]*android:name="' + re.escape(meta_name) + r'")[^>]*/>'
+
+          replacement = (
+              '<meta-data android:name="' + meta_name +
+              '" android:value="' + app_id + '"/>'
+          )
+
+          if re.search(pattern, content):
+              content = re.sub(pattern, replacement, content)
+          else:
+              content, count = re.subn(
+                  r'(<application\b[^>]*>)',
+                  r'\1\n        ' + replacement,
+                  content,
+                  count=1
+              )
+              if count == 0:
+                  raise SystemExit("Application tag tidak ditemukan!")
+
+          manifest.write_text(content)
+          print("AdMob App ID berhasil dipasang.")
+
+          PY
 
       - name: Build APK
         run: |
@@ -55,8 +89,3 @@ jobs:
         with:
           name: WindyBookTower-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-
-
-
-
-          
