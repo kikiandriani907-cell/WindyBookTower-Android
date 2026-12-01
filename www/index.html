@@ -1882,30 +1882,7 @@
     } catch (error) {
       console.error('Rewarded Ad Error:', error);
       window.onRewardedAdFailed();
-    } finally {
-      rewardAdBusy = false;
-    }
-  }
 
-  function startNewGame() {
-    Sound.init();
-    Sound.resume();
-
-    stackedBooks = [];
-    fallingPieces = [];
-    particles = [];
-    activeBook = null;
-
-    score = 0;
-    combo = 0;
-    level = 1;
-    lastRunBookCount = 0;
-    continueSnapshot = null;
-    continueUsed = false;
-    document.getElementById('btnContinueAd').disabled = false;
-    document.getElementById('btnContinueAd').style.opacity = '1';
-    document.getElementById('adStatus').textContent = 'Tonton iklan sampai selesai untuk mendapatkan 1 kesempatan lanjut.';
-    isNewRecord = false;
     towerAngle = 0;
     towerAngVel = 0;
     impactShake = 0;
