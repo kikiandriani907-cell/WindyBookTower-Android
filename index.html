@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#21150f">
+<title>WINDY BOOK TOWER</title>
+<style>
+:root{--gold:#ffcf70;--cream:#fff4df;--brown:#3a2418;--deep:#1b110c}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--deep);color:var(--cream);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#game{position:relative;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#68432b 0%,#2c1b12 48%,#160e0a 100%)}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:rgba(19,11,7,.76);backdrop-filter:blur(5px);z-index:5;text-align:center}
+.hidden{display:none!important}
+.brand{font-size:clamp(36px,10vw,54px);font-weight:1000;line-height:.98;letter-spacing:1px;color:#fff4dc;text-shadow:0 4px 0 #75401e,0 10px 24px #0009}
+.brand span{display:block;color:var(--gold)}
+.tag{font-size:11px;letter-spacing:3px;color:#ffdda0;border:1px solid #ffcf7066;border-radius:30px;padding:6px 14px;margin-bottom:14px;background:#ffcf7018}
+.sub{font-size:13px;color:#e8cba8;margin-top:14px;max-width:300px;line-height:1.5}
+.menu{width:min(310px,100%);display:grid;gap:11px;margin-top:30px}
+button{border:0;border-radius:16px;padding:15px 18px;font-size:15px;font-weight:850;letter-spacing:.4px;cursor:pointer;color:#3a1d09;background:linear-gradient(#ffdc8a,#e9952e);box-shadow:0 5px 0 #98520f,0 9px 20px #0005}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #98520f}
+button.secondary{background:#4b3224;color:#fff0d8;border:1px solid #f5d5a544;box-shadow:0 4px 0 #21140d}
+button:disabled{opacity:.55;cursor:default}
+.row{display:flex;gap:10px}.row button{flex:1}
+.panel{width:min(360px,100%);background:linear-gradient(160deg,#563923f5,#2c1c13fa);border:1px solid #f8d9a455;border-radius:24px;padding:24px 20px;box-shadow:0 20px 50px #0009}
+h2{font-size:25px;color:var(--gold);margin-bottom:16px}
+p{font-size:14px;line-height:1.55;color:#f2dfc4;margin:9px 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0 20px}
+.stat{background:#ffffff0d;border:1px solid #ffffff18;border-radius:13px;padding:12px}
+.stat small{display:block;color:#d7bd9b;font-size:10px;letter-spacing:1px;text-transform:uppercase}
+.stat strong{display:block;color:var(--gold);font-size:23px;margin-top:4px}
+#hud{position:absolute;z-index:2;top:0;left:0;right:0;padding:max(14px,env(safe-area-inset-top)) 15px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.pill{background:#21150dcc;border:1px solid #ffe1ad44;border-radius:14px;padding:8px 13px;box-shadow:0 4px 12px #0005}
+.pill strong{font-size:24px;color:var(--gold);display:block;line-height:1}
+.pill small{font-size:10px;color:#e8d3b4}
+#pauseBtn{pointer-events:auto;padding:10px 14px;min-width:45px}
+#hint{position:absolute;z-index:2;bottom:max(22px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#fff0d6;font-size:12px;font-weight:800;letter-spacing:1px;text-shadow:0 2px 5px #000;pointer-events:none}
+#adStatus{font-size:11px;color:#e7c9a3;min-height:30px;margin-top:8px;line-height:1.4}
+#toast{position:absolute;z-index:8;top:20%;left:50%;transform:translateX(-50%);font-size:24px;font-weight:1000;color:#ffe18c;text-shadow:0 3px 0 #743e16;pointer-events:none;opacity:0;transition:opacity .2s}
+#toast.show{opacity:1}
+@media(max-height:620px){.tag{margin-bottom:8px}.menu{margin-top:16px;gap:8px}.panel{padding:17px}.brand{font-size:38px}}
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="scene" aria-label="Permainan Windy Book Tower"></canvas>
+  <div id="hud" class="hidden">
+    <div class="pill"><strong id="score">0</strong><small>SKOR · REKOR <span id="bestHud">0</span></small></div>
+    <button id="pauseBtn" class="secondary" aria-label="Jeda">Ⅱ</button>
+  </div>
+  <div id="hint" class="hidden">KETUK LAYAR UNTUK MENJATUHKAN BUKU</div>
+  <div id="toast">PERFECT!</div>
+
+  <section id="menu" class="screen">
+    <div>
+      <div class="tag">COZY LIBRARY EDITION</div>
+      <div class="brand">WINDY<span>BOOK TOWER</span></div>
+      <div class="sub">Susun buku setinggi mungkin. Atur waktu jatuhnya dan waspadai hembusan angin!</div>
+    </div>
+    <div class="menu">
+      <button id="playBtn">▶ MULAI BERMAIN</button>
+      <div class="row"><button class="secondary" id="howBtn">📖 CARA MAIN</button><button class="secondary" id="recordBtn">🏆 REKOR</button></div>
+      <button class="secondary" id="soundBtn">🔊 SUARA: AKTIF</button>
+    </div>
+  </section>
+
+  <section id="how" class="screen hidden">
+    <div class="panel">
+      <h2>📖 CARA BERMAIN</h2>
+      <p>1. Ketuk layar saat buku yang bergerak berada di atas tumpukan.</p>
+      <p>2. Semakin tepat posisi buku, semakin tinggi skor dan combo.</p>
+      <p>3. Buku yang terlalu meleset akan membuat menara runtuh.</p>
+      <p>4. Perhatikan angin yang dapat menggeser arah buku.</p>
+      <button id="howClose" style="width:100%;margin-top:12px">MENGERTI</button>
+    </div>
+  </section>
+
+  <section id="records" class="screen hidden">
+    <div class="panel">
+      <h2>🏆 REKOR PERPUSTAKAAN</h2>
+      <div class="stats">
+        <div class="stat"><small>Skor tertinggi</small><strong id="bestScore">0</strong></div>
+        <div class="stat"><small>Menara tertinggi</small><strong id="bestHeight">0</strong></div>
+        <div class="stat"><small>Total buku</small><strong id="totalBooks">0</strong></div>
+        <div class="stat"><small>Total bermain</small><strong id="gamesPlayed">0</strong></div>
+      </div>
+      <button id="recordClose" style="width:100%">KEMBALI</button>
+    </div>
+  </section>
+
+  <section id="pause" class="screen hidden">
+    <div class="panel">
+      <h2>⏸ PERMAINAN DIJEDA</h2>
+      <div class="menu" style="margin:0">
+        <button id="resumeBtn">▶ LANJUTKAN</button>
+        <button class="secondary" id="restartPauseBtn">↻ ULANGI</button>
+        <button class="secondary" id="homePauseBtn">⌂ MENU UTAMA</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="over" class="screen hidden">
+    <div class="panel">
+      <div class="tag">MENARA RUNTUH</div>
+      <h2>GAME OVER</h2>
+      <div class="stats">
+        <div class="stat"><small>Skor akhir</small><strong id="finalScore">0</strong></div>
+        <div class="stat"><small>Tinggi buku</small><strong id="finalHeight">0</strong></div>
+      </div>
+      <div class="menu" style="margin:0">
+        <button id="continueBtn">▶ LANJUTKAN • TONTON IKLAN</button>
+        <button class="secondary" id="retryBtn">↻ MULAI ULANG</button>
+        <button class="secondary" id="homeBtn">⌂ MENU UTAMA</button>
+      </div>
+      <div id="adStatus">Tonton iklan sampai selesai untuk memperoleh satu kesempatan lanjut.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ==========================================================
+   WINDY BOOK TOWER — GAME ENGINE
+   ========================================================== */
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+const $ = id => document.getElementById(id);
+const screens = ['menu','how','records','pause','over'];
+const STORAGE_KEY = 'windy_book_tower_complete_v1';
+const saved = (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (_) { return {}; } })();
+const stats = {
+  bestScore: Number(saved.bestScore || 0),
+  bestHeight: Number(saved.bestHeight || 0),
+  totalBooks: Number(saved.totalBooks || 0),
+  gamesPlayed: Number(saved.gamesPlayed || 0),
+  sound: saved.sound !== false
+};
+let W = 0, H = 0, dpr = 1;
+let state = 'menu';
+let stack = [];
+let movingBook = null;
+let score = 0;
+let combo = 0;
+let wind = 0;
+let windTarget = 0;
+let windTimer = 0;
+let time = 0;
+let lastFrame = 0;
+let continueUsed = false;
+let continueSnapshot = null;
+let particles = [];
+let audioCtx = null;
+let toastTimer = null;
+
+const BOOK_H = 24;
+const BASE_W = 190;
+const COLORS = ['#b75d42','#d19a4d','#537b72','#647ba0','#9a6a9a','#bd7846','#64845a'];
+
+function saveStats() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); } catch (_) {}
+}
+function showScreen(name) {
+  screens.forEach(id => $(id).classList.toggle('hidden', id !== name));
+  $('hud').classList.toggle('hidden', name !== 'none' && name !== 'playing');
+  $('hint').classList.toggle('hidden', name !== 'playing');
+}
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(320, window.innerWidth);
+  H = Math.max(480, window.innerHeight);
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function initAudio() {
+  if (!stats.sound) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (_) {}
+}
+function tone(freq=440, duration=.08, type='sine', volume=.035) {
+  if (!stats.sound) return;
+  initAudio();
+  if (!audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+  } catch (_) {}
+}
+function updateSoundButton() {
+  $('soundBtn').textContent = stats.sound ? '🔊 SUARA: AKTIF' : '🔇 SUARA: MATI';
+}
+function updateRecordScreen() {
+  $('bestScore').textContent = stats.bestScore;
+  $('bestHeight').textContent = stats.bestHeight;
+  $('totalBooks').textContent = stats.totalBooks;
+  $('gamesPlayed').textContent = stats.gamesPlayed;
+  $('bestHud').textContent = stats.bestScore;
+}
+function makeBook(x, y, w, color) {
+  return {x, y, w, h:BOOK_H, color};
+}
+function startGame() {
+  initAudio();
+  state = 'playing';
+  score = 0; combo = 0; wind = 0; windTarget = 0; windTimer = 0;
+  continueUsed = false; continueSnapshot = null;
+  stack = [makeBook(W/2, H-100, BASE_W, '#9b5b37')];
+  movingBook = makeBook(W/2 - 70, H-100-BOOK_H, BASE_W, COLORS[0]);
+  movingBook.phase = 0;
+  particles = [];
+  stats.gamesPlayed++;
+  saveStats();
+  $('score').textContent = score;
+  showScreen('playing');
+}
+function spawnBook() {
+  const top = stack[stack.length-1];
+  movingBook = makeBook(W/2 - top.w/2, top.y-BOOK_H, top.w, COLORS[(score+1)%COLORS.length]);
+  movingBook.phase = Math.random()*Math.PI*2;
+}
+function showToast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 650);
+}
+function addParticles(x,y,color) {
+  for (let i=0;i<10;i++) particles.push({x,y,vx:(Math.random()-.5)*150,vy:-Math.random()*150-25,life:.55,color});
+}
+function dropBook() {
+  if (state !== 'playing' || !movingBook) return;
+  const base = stack[stack.length-1];
+  const left = Math.max(base.x-base.w/2, movingBook.x-movingBook.w/2);
+  const right = Math.min(base.x+base.w/2, movingBook.x+movingBook.w/2);
+  const overlap = right-left;
+  tone(260 + Math.min(score,20)*14,.09,'triangle',.045);
+  if (overlap < 12) {
+    movingBook = null;
+    endGame();
+    return;
+  }
+  const center = (left+right)/2;
+  const perfect = Math.abs(center-base.x) < 7;
+  const newBook = makeBook(center, base.y-BOOK_H, overlap, movingBook.color);
+  stack.push(newBook);
+  movingBook = null;
+  score += perfect ? 2 : 1;
+  combo = perfect ? combo+1 : 0;
+  stats.totalBooks++;
+  if (perfect) { showToast(combo > 1 ? 'PERFECT ×'+combo : 'PERFECT!'); tone(720,.14,'sine',.045); }
+  addParticles(center,newBook.y,newBook.color);
+  $('score').textContent = score;
+  $('bestHud').textContent = Math.max(stats.bestScore,score);
+  if (score > stats.bestScore) stats.bestScore = score;
+  if (stack.length > stats.bestHeight) stats.bestHeight = stack.length;
+  saveStats();
+  spawnBook();
+}
+function endGame() {
+  state = 'over';
+  continueSnapshot = {
+    stack: stack.map(b=>({...b})),
+    score,
+    combo
+  };
+  $('finalScore').textContent = score;
+  $('finalHeight').textContent = stack.length;
+  $('continueBtn').disabled = continueUsed;
+  $('continueBtn').style.display = continueUsed ? 'none' : 'block';
+  $('adStatus').textContent = 'Tonton iklan sampai selesai untuk memperoleh satu kesempatan lanjut.';
+  showScreen('over');
+  tone(130,.35,'sawtooth',.05);
+}
+function continueAfterReward() {
+  if (state !== 'over' || !continueSnapshot || continueUsed) return;
+  stack = continueSnapshot.stack.map(b=>({...b}));
+  score = continueSnapshot.score;
+  combo = continueSnapshot.combo;
+  continueUsed = true;
+  movingBook = null;
+  state = 'playing';
+  $('score').textContent = score;
+  showScreen('playing');
+  spawnBook();
+  showToast('KESEMPATAN TAMBAHAN!');
+  $('continueBtn').disabled = true;
+}
+function goHome() {
+  state = 'menu';
+  movingBook = null;
+  showScreen('menu');
+}
+function pauseGame() {
+  if (state !== 'playing') return;
+  state = 'pause';
+  showScreen('pause');
+}
+function resumeGame() {
+  if (state !== 'pause') return;
+  state = 'playing';
+  showScreen('playing');
+}
+function toggleSound() {
+  stats.sound = !stats.sound;
+  saveStats(); updateSoundButton();
+  if (stats.sound) { initAudio(); tone(550,.08); }
+}
+
+/* ==========================================================
+   DRAWING
+   ========================================================== */
+function roundedRect(c,x,y,w,h,r) {
+  c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath();
+}
+function drawBook(book, active=false) {
+  if (!book) return;
+  const x=book.x-book.w/2, y=book.y;
+  ctx.save();
+  if (active) { ctx.shadowColor='#ffdc8a'; ctx.shadowBlur=15; }
+  roundedRect(ctx,x,y,book.w,book.h,4);
+  ctx.fillStyle=book.color; ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(255,235,190,.22)';
+  ctx.fillRect(x+5,y+4,Math.max(4,book.w-10),3);
+  ctx.fillStyle='rgba(35,18,10,.28)';
+  ctx.fillRect(x+5,y+book.h-5,Math.max(4,book.w-10),2);
+  ctx.fillStyle='rgba(255,240,210,.55)';
+  ctx.fillRect(x+7,y+6,3,book.h-12);
+  if (book.w>55) {
+    ctx.fillStyle='rgba(255,235,205,.25)';
+    ctx.fillRect(x+book.w*.55,y+7,Math.max(2,book.w*.22),2);
+  }
+  ctx.restore();
+}
+function drawScene(dt) {
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#5b3a27'); bg.addColorStop(.55,'#302016'); bg.addColorStop(1,'#160e0a');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  // warm library lights
+  for(let i=0;i<5;i++){
+    const x=(i+1)*W/6;
+    const glow=ctx.createRadialGradient(x,95,2,x,95,90);
+    glow.addColorStop(0,'rgba(255,205,125,.12)'); glow.addColorStop(1,'rgba(255,205,125,0)');
+    ctx.fillStyle=glow;ctx.fillRect(x-90,5,180,180);
+  }
+  // shelves in the distance
+  ctx.fillStyle='rgba(12,7,5,.22)';
+  for(let y=H*.22;y<H*.62;y+=Math.max(75,H*.15)){
+    ctx.fillRect(0,y,W,7);
+    for(let x=8;x<W;x+=28){
+      const bh=28+(Math.sin(x*1.7+y)*.5+.5)*30;
+      ctx.fillStyle=['#70462d','#8d5835','#52645a','#66517b'][Math.abs(Math.floor(x/28))%4];
+      ctx.fillRect(x,y-bh,17,bh);
+      ctx.fillStyle='rgba(255,220,170,.12)';ctx.fillRect(x+3,y-bh+4,2,bh-8);
+    }
+    ctx.fillStyle='rgba(12,7,5,.22)';
+  }
+  // floor/table
+  const tableY=H-76;
+  ctx.fillStyle='#25170f';ctx.fillRect(0,tableY,W,H-tableY);
+  ctx.fillStyle='#8c5834';ctx.fillRect(0,tableY,W,9);
+  ctx.fillStyle='#d99b5c';ctx.fillRect(0,tableY,W,2);
+  // ambient specks
+  for(let i=0;i<18;i++){
+    const x=(i*83 + time*7*(i%2?1:-1))%W;
+    const y=(i*57 + Math.sin(time*.5+i)*22)%(H*.75);
+    ctx.fillStyle='rgba(255,224,170,.22)';ctx.beginPath();ctx.arc(x,y,1.4,0,Math.PI*2);ctx.fill();
+  }
+  // wind lines
+  if(state==='playing' && Math.abs(wind)>.16){
+    ctx.strokeStyle='rgba(205,235,255,.28)';ctx.lineWidth=2;
+    for(let i=0;i<4;i++){const y=H*.32+i*31;ctx.beginPath();ctx.moveTo(wind>0?0:W,y);ctx.lineTo(wind>0?W*.24:W*.76,y-5);ctx.stroke();}
+  }
+  const baseTop=H-100;
+  const visible=stack.slice(-Math.ceil((H-150)/BOOK_H));
+  visible.forEach(b=>drawBook({...b,y:baseTop-stack.indexOf(b)*BOOK_H}));
+  if(movingBook && state==='playing') drawBook(movingBook,true);
+  particles.forEach(p=>{
+    ctx.globalAlpha=Math.max(0,p.life/.55);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  });
+  if(state==='menu'){
+    ctx.fillStyle='rgba(255,210,140,.12)';
+    ctx.beginPath();ctx.ellipse(W/2,H-82,110,15,0,0,Math.PI*2);ctx.fill();
+  }
+}
+function update(dt) {
+  time += dt;
+  if(state==='playing' && movingBook){
+    windTimer -= dt;
+    if(windTimer<=0){windTarget=(Math.random()-.5)*.55;windTimer=2.2+Math.random()*2.4;}
+    wind += (windTarget-wind)*Math.min(1,dt*.65);
+    const range=Math.max(30,Math.min(W*.36,movingBook.w*.95));
+    const base=stack[stack.length-1];
+    movingBook.phase += dt*(1.65+Math.min(score,30)*.018);
+    movingBook.x = W/2 + Math.sin(movingBook.phase)*range + wind*18;
+    movingBook.y = base.y-BOOK_H;
+  }
+  particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=250*dt;p.life-=dt;});
+  particles=particles.filter(p=>p.life>0);
+}
+function frame(ts) {
+  const dt=Math.min(.04,(ts-(lastFrame||ts))/1000);
+  lastFrame=ts;
+  update(dt);
+  drawScene(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ==========================================================
+   ADMOB REWARDED VIDEO
+   App ID is configured in AndroidManifest by build workflow:
+   ca-app-pub-5965448464074255~9533624402
+   Production Rewarded Ad Unit ID:
+   ca-app-pub-5965448464074255/6766318279
+   ========================================================== */
+const ADMOB_APP_ID = 'ca-app-pub-5965448464074255~9533624402';
+const ADMOB_REWARDED_ID = 'ca-app-pub-5965448464074255/6766318279';
+const GOOGLE_TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917';
+const USE_TEST_ADS = false; // Menggunakan Rewarded Ad Unit ID asli milik pemilik aplikasi.
+let admobReady = false;
+let adBusy = false;
+
+function getAdMobPlugin() {
+  const cap = window.Capacitor;
+  if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return null;
+  if (cap.Plugins && cap.Plugins.AdMob) return cap.Plugins.AdMob;
+  if (typeof cap.registerPlugin === 'function') return cap.registerPlugin('AdMob');
+  return null;
+}
+async function showRewardedAd() {
+  if (state !== 'over' || continueUsed || adBusy) return;
+  const button=$('continueBtn');
+  const status=$('adStatus');
+  const AdMob=getAdMobPlugin();
+  if (!AdMob) {
+    status.textContent='Iklan hanya dapat digunakan dari APK Android yang sudah dibangun ulang.';
+    return;
+  }
+  adBusy=true;button.disabled=true;status.textContent='Menyiapkan iklan...';
+  try {
+    if(!admobReady){
+      await AdMob.initialize();
+      admobReady=true;
+    }
+    const adId=USE_TEST_ADS?GOOGLE_TEST_REWARDED_ID:ADMOB_REWARDED_ID;
+    await AdMob.prepareRewardVideoAd({
+      adId,
+      isTesting:USE_TEST_ADS,
+      immersiveMode:true
+    });
+    status.textContent='Iklan siap. Tonton sampai selesai untuk melanjutkan.';
+    const reward=await AdMob.showRewardVideoAd();
+    if(reward && typeof reward.amount==='number' && reward.amount>0){
+      continueAfterReward();
+    } else {
+      throw new Error('Reward tidak dikonfirmasi oleh AdMob.');
+    }
+  } catch(err) {
+    console.error('AdMob Rewarded error:',err);
+    const message=(err && err.message)?err.message:'Iklan belum dapat ditampilkan.';
+    status.textContent='Iklan gagal atau ditutup sebelum hadiah diberikan. '+message;
+    button.disabled=false;
+  } finally {
+    adBusy=false;
+  }
+}
+
+/* ==========================================================
+   BUTTONS & INPUT
+   ========================================================== */
+$('playBtn').addEventListener('click',startGame);
+$('howBtn').addEventListener('click',()=>showScreen('how'));
+$('recordBtn').addEventListener('click',()=>{updateRecordScreen();showScreen('records');});
+$('howClose').addEventListener('click',()=>showScreen('menu'));
+$('recordClose').addEventListener('click',()=>showScreen('menu'));
+$('soundBtn').addEventListener('click',toggleSound);
+$('pauseBtn').addEventListener('click',pauseGame);
+$('resumeBtn').addEventListener('click',resumeGame);
+$('restartPauseBtn').addEventListener('click',startGame);
+$('homePauseBtn').addEventListener('click',goHome);
+$('continueBtn').addEventListener('click',showRewardedAd);
+$('retryBtn').addEventListener('click',startGame);
+$('homeBtn').addEventListener('click',goHome);
+canvas.addEventListener('pointerdown',e=>{
+  if(state==='playing'){
+    e.preventDefault();
+    dropBook();
+  }
+});
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space' || e.code==='Enter'){
+    if(state==='playing'){e.preventDefault();dropBook();}
+  } else if(e.code==='Escape'){
+    if(state==='playing')pauseGame();
+    else if(state==='pause')resumeGame();
+  }
+});
+updateSoundButton();
+updateRecordScreen();
+showScreen('menu');
+})();
+</script>
+</body>
+</html>
